@@ -103,30 +103,54 @@ internal static class FirstRunSetup
 
     static void CloseRunningCopy(string home)
     {
-        if (!File.Exists(home)) return;
-        Version current = AssemblyName.GetAssemblyName(Application.ExecutablePath).Version;
+        int self = Process.GetCurrentProcess().Id;
+        var ids = new List<int>();
         foreach (Process process in Process.GetProcesses())
         {
             try
             {
-                if (process.Id == Process.GetCurrentProcess().Id) continue;
+                if (process.Id == self) continue;
                 if (!process.ProcessName.StartsWith("PC-Monitor", StringComparison.OrdinalIgnoreCase)) continue;
-                string path = process.MainModule.FileName;
-                if (!string.Equals(path, home, StringComparison.OrdinalIgnoreCase)) continue;
-                Version other = AssemblyName.GetAssemblyName(path).Version;
-                if (other >= current) continue;
-                process.CloseMainWindow();
-                if (!process.WaitForExit(8000)) process.Kill();
-                process.WaitForExit(3000);
+                ids.Add(process.Id);
             }
             catch (InvalidOperationException) { }
-            catch (System.ComponentModel.Win32Exception) { }
-            catch (System.IO.IOException) { }
-            finally
+            finally { process.Dispose(); }
+        }
+        foreach (int id in ids) StopProcess(id);
+        for (int attempt = 0; attempt < 20 && File.Exists(home) && !CanReplace(home); attempt++)
+        {
+            foreach (int id in ids) StopProcess(id);
+            System.Threading.Thread.Sleep(250);
+        }
+    }
+
+    static void StopProcess(int id)
+    {
+        try
+        {
+            using (Process process = Process.GetProcessById(id))
             {
-                process.Dispose();
+                if (process.HasExited) return;
+                try { process.CloseMainWindow(); } catch (InvalidOperationException) { }
+                if (process.WaitForExit(2000)) return;
+                try { process.Kill(); } catch (System.ComponentModel.Win32Exception) { }
+                catch (InvalidOperationException) { }
+                process.WaitForExit(3000);
             }
         }
+        catch (ArgumentException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    static bool CanReplace(string path)
+    {
+        try
+        {
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                return true;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     internal static void PublishHome(string home)
@@ -147,6 +171,7 @@ internal static class FirstRunSetup
                 catch (IOException error)
                 {
                     last = error;
+                    CloseRunningCopy(home);
                     System.Threading.Thread.Sleep(400);
                 }
             }
