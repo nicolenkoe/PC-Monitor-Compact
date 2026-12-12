@@ -1,0 +1,15 @@
+de|en|https://argos-net.com/v1/translate-de_en-1_3.argosmodel
+fr|en|https://argos-net.com/v1/translate-fr_en-1_9.argosmodel
+es|en|https://argos-net.com/v1/translate-es_en-1_9.argosmodel
+it|en|https://argos-net.com/v1/translate-it_en-1_0.argosmodel
+pt|en|https://argos-net.com/v1/translate-pt_en-1_9.argosmodel
+nl|en|https://argos-net.com/v1/translate-nl_en-1_8.argosmodel
+pl|en|https://argos-net.com/v1/translate-pl_en-1_9.argosmodel
+sv|en|https://argos-net.com/v1/translate-sv_en-1_5.argosmodel
+cs|en|https://argos-net.com/v1/translate-cs_en-1_9_6.argosmodel
+da|en|https://argos-net.com/v1/translate-da_en-1_9.argosmodel
+fi|en|https://argos-net.com/v1/translate-fi_en-1_9.argosmodel
+ro|en|https://argos-net.com/v1/translate-ro_en-1_9.argosmodel
+id|en|https://argos-net.com/v1/translate-id_en-1_9.argosmodel
+vi|en|https://argos-net.com/v1/translate-vi_en-1_9.argosmodel
+tr|en|https://argos-net.com/v1/translate-tr_en-1_5.argosmodel

@@ -1,0 +1,1 @@
+https://api.github.com/repos/nicolenkoe/PC-Monitor-Compact/releases/latest

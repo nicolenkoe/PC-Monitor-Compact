@@ -1,0 +1,1 @@
+Passed repeated real toolbar button clicks on an isolated Windows desktop: no-scroll save and cancel.

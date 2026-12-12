@@ -1,0 +1,9 @@
+*.exe
+*.dll
+*.zip
+*.pdb
+*.pt
+*.bin
+bin/
+obj/
+runtime/
