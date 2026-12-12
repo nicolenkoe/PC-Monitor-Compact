@@ -960,16 +960,18 @@ public sealed class ScreenTranslator : NativeWindow
                 if (!LocalTranslation.IsReady)
                 {
                     FirstRunSetup.Ensure();
-                    if (result.IsDisposed) return;
+                    if (result != null && result.IsDisposed) return;
                 }
                 if (!LocalTranslation.IsReady)
                 {
                     if (!FirstRunSetup.HasPython(LocalTranslation.Settings))
                     {
-                        result.Display("Python не установлен. Закройте программу и откройте её снова, затем нажмите «Установить».");
+                        const string missingPython = "Python не установлен. Закройте программу и откройте её снова, затем нажмите «Установить».";
+                        if (overlayOnly) ShowError(missingPython);
+                        else result.Display(missingPython);
                         return;
                     }
-                    if (await CapturePrompt.Ask(result,
+                    if (await CapturePrompt.Ask(overlayOnly ? monitor : result,
                         "Перевод ещё не установлен. Нажмите «Да», и программа установит его сама.",
                         "Установить перевод", MessageBoxButtons.YesNo) != DialogResult.Yes)
                     {

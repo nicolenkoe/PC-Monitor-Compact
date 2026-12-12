@@ -87,24 +87,27 @@ try {
             }
         }
         if ($includeLayout) {
-            $recognizedLines = $text -split "\n"
-            $layout = for ($lineIndex = 0; $lineIndex -lt $layoutLines.Count; $lineIndex++) {
-                $line = $layoutLines[$lineIndex]
-                if ($line.Words.Count -eq 0) { continue }
+            $recognizedLines = @($text -split '\r?\n')
+            $layoutItems = @($layoutLines)
+            $layoutRows = New-Object System.Collections.Generic.List[string]
+            for ($lineIndex = 0; $lineIndex -lt $layoutItems.Length; $lineIndex++) {
+                $line = $layoutItems[$lineIndex]
+                $lineWords = @($line.Words)
+                if ($lineWords.Length -eq 0) { continue }
                 $left = [double]::PositiveInfinity; $top = $left
                 $right = 0.0; $bottom = 0.0
-                foreach ($word in $line.Words) {
+                foreach ($word in $lineWords) {
                     $rect = $word.BoundingRect
                     $left = [Math]::Min($left, $rect.X); $top = [Math]::Min($top, $rect.Y)
                     $right = [Math]::Max($right, $rect.X + $rect.Width)
                     $bottom = [Math]::Max($bottom, $rect.Y + $rect.Height)
                 }
-                $words = if ($lineIndex -lt $recognizedLines.Length) { $recognizedLines[$lineIndex] } else { $line.Text }
+                $words = if ($lineIndex -lt $recognizedLines.Length) { [string]$recognizedLines[$lineIndex] } else { [string]$line.Text }
                 $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($words))
-                @([Math]::Floor($left), [Math]::Floor($top), [Math]::Ceiling($right),
-                    [Math]::Ceiling($bottom), $encoded) -join "`t"
+                [void]$layoutRows.Add((@([Math]::Floor($left), [Math]::Floor($top), [Math]::Ceiling($right),
+                    [Math]::Ceiling($bottom), $encoded) -join "`t"))
             }
-            $text = $layout -join "`n"
+            $text = $layoutRows -join "`n"
         }
         [Console]::WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)))
     }

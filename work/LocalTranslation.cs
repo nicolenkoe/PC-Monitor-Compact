@@ -91,7 +91,7 @@ internal static class LocalTranslation
     {
         string host = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
         string command = Convert.ToBase64String(Encoding.Unicode.GetBytes(ReadResource(resource)));
-        return Run(host, "-NoLogo -NoProfile -NonInteractive -EncodedCommand " + command, input, 25000);
+        return Run(host, "-NoLogo -NoProfile -NonInteractive -EncodedCommand " + command, input, 25000, Encoding.Unicode);
     }
 
     static string Python(string mode, string input, int timeout, string directory, string code = "")
@@ -303,12 +303,14 @@ internal static class LocalTranslation
     static string Encode(string text) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(text)); }
     static string Decode(string text) { return Encoding.UTF8.GetString(Convert.FromBase64String(text)); }
 
-    internal static string Run(string executable, string arguments, string input, int timeout)
+    internal static string Run(string executable, string arguments, string input, int timeout, Encoding errorEncoding = null)
     {
-        using (var process = Process.Start(new ProcessStartInfo(executable, arguments) {
+        var start = new ProcessStartInfo(executable, arguments) {
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
-        }))
+        };
+        if (errorEncoding != null) start.StandardErrorEncoding = errorEncoding;
+        using (var process = Process.Start(start))
         {
             var output = process.StandardOutput.ReadToEndAsync();
             var error = process.StandardError.ReadToEndAsync();
@@ -330,12 +332,36 @@ internal static class LocalTranslation
                     throw new InvalidOperationException("Этот файл не совпадает с проверенной моделью Silero v5.6. Выберите другую копию модели.");
                 if (details.Contains("SILERO_DOWNLOAD_FAILED"))
                     throw new InvalidOperationException("Не удалось скачать модель Silero. В настройках можно выбрать локальный файл модели.");
-                if (details.Length > 1200) details = details.Substring(details.Length - 1200);
-                throw new InvalidOperationException("Ошибка локального обработчика. Код " + process.ExitCode + "\r\n" + details.Trim());
+                throw new InvalidOperationException(PlainError(details));
             }
             send.GetAwaiter().GetResult();
             return output.GetAwaiter().GetResult().Trim();
         }
+    }
+
+    static string PlainError(string details)
+    {
+        if (string.IsNullOrWhiteSpace(details))
+            return "Не удалось прочитать текст. Выделите область ещё раз.";
+        if (details.Contains("CLIXML"))
+        {
+            var parts = new List<string>();
+            foreach (Match match in Regex.Matches(details, "<S S=\"Error\">(.*?)</S>", RegexOptions.Singleline))
+            {
+                string text = match.Groups[1].Value
+                    .Replace("_x000D__x000A_", " ")
+                    .Replace("_x000A_", " ")
+                    .Replace("_x000D_", " ");
+                text = Regex.Replace(text, "<[^>]+>", " ");
+                text = Regex.Replace(text, "\\s+", " ").Trim();
+                if (text.Length > 0) parts.Add(text);
+            }
+            details = string.Join(" ", parts.ToArray());
+        }
+        if (string.IsNullOrWhiteSpace(details) || details.IndexOf("System.", StringComparison.Ordinal) >= 0)
+            return "Не удалось прочитать текст. Выделите область ещё раз.";
+        if (details.Length > 240) details = details.Substring(0, 240).Trim();
+        return details;
     }
 }
 
